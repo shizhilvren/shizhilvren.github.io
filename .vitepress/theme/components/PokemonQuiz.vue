@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 
 const names = [
@@ -27,22 +27,35 @@ const answer = ref('')
 const result = ref('')
 const imageReady = ref(false)
 const imageFailed = ref(false)
-const answerField = ref(null)
+const choices = ref([])
 
 const name = computed(() => names[id.value - 1])
 const dexNumber = computed(() => String(id.value).padStart(3, '0'))
 const revealed = computed(() => result.value === 'correct' || result.value === 'revealed')
 const imageUrl = computed(() => withBase(`/pokemon/${id.value}.png`))
 
-function nextRound(focus = true) {
+function shuffle(items) {
+  const shuffled = [...items]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const item = shuffled[i]
+    shuffled[i] = shuffled[j]
+    shuffled[j] = item
+  }
+  return shuffled
+}
+
+function nextRound() {
   const candidate = 1 + Math.floor(Math.random() * (names.length - Number(id.value !== 0)))
   id.value = id.value !== 0 && candidate >= id.value ? candidate + 1 : candidate
+  const correctAnswer = names[id.value - 1]
+  const distractors = shuffle(names.filter((pokemon) => pokemon !== correctAnswer)).slice(0, 7)
+  choices.value = shuffle([correctAnswer, ...distractors])
   round.value++
   answer.value = ''
   result.value = ''
   imageReady.value = false
   imageFailed.value = false
-  if (focus) nextTick(() => answerField.value?.focus())
 }
 
 function checkAnswer() {
@@ -51,7 +64,12 @@ function checkAnswer() {
   result.value = [name.value, ...(aliases[id.value] ?? [])].includes(guess) ? 'correct' : 'incorrect'
 }
 
-onMounted(() => nextRound(false))
+function chooseAnswer(choice) {
+  answer.value = choice
+  checkAnswer()
+}
+
+onMounted(nextRound)
 </script>
 
 <template>
@@ -82,7 +100,6 @@ onMounted(() => nextRound(false))
       <div class="answer-row">
         <input
           id="pokemon-answer"
-          ref="answerField"
           v-model="answer"
           placeholder="输入中文名称"
           autocomplete="off"
@@ -91,6 +108,19 @@ onMounted(() => nextRound(false))
         >
         <button class="primary" type="submit" :disabled="!answer.trim() || !imageReady || revealed">提交</button>
       </div>
+      <details class="choices-panel">
+        <summary>或选择一个答案（8 个选项）</summary>
+        <div class="choices" role="group" aria-label="八个选项">
+          <button
+            v-for="choice in choices"
+            :key="choice"
+            type="button"
+            class="choice secondary"
+            :disabled="!imageReady || revealed"
+            @click="chooseAnswer(choice)"
+          >{{ choice }}</button>
+        </div>
+      </details>
       <div class="feedback" role="status">
         <template v-if="revealed">
           <strong>{{ result === 'correct' ? '答对了！' : '答案：' }}{{ name }}</strong>
@@ -155,9 +185,14 @@ onMounted(() => nextRound(false))
 .reply label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
 .answer-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; }
 .reply input, .reply button { min-height: 44px; border: 1px solid var(--edge); border-radius: 6px; }
-.reply input { width: 100%; padding: 0 12px; color: var(--ink); background: var(--paper); }
+.reply input { width: 100%; padding: 0 12px; color: var(--ink); background: var(--paper); font-size: 16px; }
 .reply input::placeholder { color: var(--muted); }
 .reply :focus-visible { outline: 2px solid #53a477; outline-offset: 2px; }
+.choices-panel { margin-top: 12px; }
+.choices-panel summary { padding: 10px 12px; border: 1px solid var(--edge); border-radius: 6px; color: var(--ink); background: var(--paper); font-size: 14px; cursor: pointer; }
+.choices-panel[open] summary { margin-bottom: 8px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.reply .choice { width: 100%; }
 .feedback { display: flex; align-items: center; gap: 10px; min-height: 42px; }
 .incorrect { color: #a63d27; }
 .dark .incorrect { color: #ffaf9e; }
