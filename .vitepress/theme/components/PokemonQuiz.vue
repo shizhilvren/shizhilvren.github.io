@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { withBase } from 'vitepress'
 
 const names = [
   '妙蛙种子 妙蛙草 妙蛙花 小火龙 火恐龙 喷火龙 杰尼龟 卡咪龟 水箭龟 绿毛虫',
@@ -31,7 +32,7 @@ const answerField = ref(null)
 const name = computed(() => names[id.value - 1])
 const dexNumber = computed(() => String(id.value).padStart(3, '0'))
 const revealed = computed(() => result.value === 'correct' || result.value === 'revealed')
-const imageUrl = computed(() => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id.value}.png`)
+const imageUrl = computed(() => withBase(`/pokemon/${id.value}.png`))
 
 function nextRound(focus = true) {
   const candidate = 1 + Math.floor(Math.random() * (names.length - Number(id.value !== 0)))
