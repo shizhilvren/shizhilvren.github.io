@@ -84,6 +84,16 @@ type of theorem `sum_zero_to_n_formula_theorem` is not a proposition
 
 ### C++ 中的类型
 
+在编程语言如 C++ 常见的类型有
+
+1. 基本类型 `int` 、 `double` 、`long` 。
+2. 自定义的类与结构体 `class A` 、 `struct Node`。
+3. 泛型 `std::vector<int>` 。
+4. 还有指针类型 `int*` `std::vector<int>*` 和
+5. 更特殊的函数指针所对应的类型。
+
+
+
 回顾在 C/C++ 中"类型"扮演了什么角色。
 
 - 每个变量、每个表达式都必须有一个类型（`int`、`double`、`std::string`、`std::vector<int>` ……）。
